@@ -1,9 +1,9 @@
 // Builds a Ghidra Extension for a given Ghidra installation.
 //
-// An absolute path to the Ghidra installation directory must be supplied either by setting the 
+// An absolute path to the Ghidra installation directory must be supplied either by setting the
 // GHIDRA_INSTALL_DIR environment variable or Gradle project property:
 //
-//     > export GHIDRA_INSTALL_DIR=<Absolute path to Ghidra> 
+//     > export GHIDRA_INSTALL_DIR=<Absolute path to Ghidra>
 //     > gradle
 //
 //         or
@@ -42,7 +42,7 @@ def getGitHash = {
 }
 
 wrapper {
-    gradleVersion = '7.5.1'
+    gradleVersion = '9.9.4'
     distributionType = Wrapper.DistributionType.BIN
 }
 
@@ -52,26 +52,35 @@ repositories {
 
 configurations {
     localDeps
-	implementation.extendsFrom localDeps
 }
 
 dependencies {
     implementation fileTree(dir: ghidraInstallDir + '/Ghidra/Processors', include: "**/*.jar")
     localDeps 'org.lz4:lz4-java:1.5.1'
+    implementation 'org.lz4:lz4-java:1.5.1'
+}
+
+// Ghidra's buildExtension.gradle adds src/main/help to the resources, and both it and
+// src/main/resources contain a placeholder file named EMPTY
+processResources {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
 buildExtension {
-    archiveBaseName.set("${project.name}-${project.version}-${getGitHash()}-Ghidra_${ghidra_version}".replace(' ', '_'))
-    archiveExtension.set('zip')
-    destinationDirectory.set(DISTRIBUTION_DIR)
+    archiveBaseName = "${project.name}-${project.version}-${getGitHash()}-Ghidra_${ghidra_version}".replace(' ', '_')
+    archiveExtension = 'zip'
+    destinationDirectory = DISTRIBUTION_DIR
+    archiveVersion = ''
 
-    archiveVersion.set('')
-    
     // Make sure that we don't try to copy the same file with the same path into the
     // zip (this can happen!)
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    
-    // This filtered property file copy must appear before the general 
+
+    // Ghidra's buildExtension.gradle already adds the project directory with its own excludes.
+    // Only excludes for the whole task apply to that as well, those in a from block do not.
+    exclude '.git/**', '.github/**', '.idea/**', 'gradle/**', 'gradle.properties', 'lib/**'
+
+    // This filtered property file copy must appear before the general
     // copy to ensure that it is prefered over the unmodified file
     File propFile = new File(project.projectDir, "extension.properties")
     from (propFile) {
@@ -81,7 +90,7 @@ buildExtension {
         filter (org.apache.tools.ant.filters.ReplaceTokens, tokens: [extname: name])
         into PATH_IN_ZIP
     }
-    
+
     from (project.jar) {
         into PATH_IN_ZIP + "/lib"
     }
@@ -90,19 +99,14 @@ buildExtension {
     from (configurations.localDeps) {
         into PATH_IN_ZIP + "/lib"
     }
-        
+
     from (project.projectDir) {
         exclude 'build/**'
         exclude '*.gradle'
         exclude 'certification.manifest'
         exclude 'dist/**'
         exclude 'bin/**'
-        exclude 'lib/**'
-        exclude 'gradle/**'
         exclude 'src/**'
-        exclude '.git/**'
-        exclude '.idea/**'
-        exclude '.github/**'
         exclude '.gradle/**'
         exclude 'gradle/**'
         exclude 'gradlew'
@@ -113,17 +117,7 @@ buildExtension {
         exclude 'developer_scripts'
         exclude '.antProperties.xml'
         exclude 'eclipse/**'
-        
+
         into PATH_IN_ZIP
     }
-
-	doLast {
-        println "\nCreated " + archiveBaseName.get() + "." + archiveExtension.get() + " in " + destinationDirectory.get().asFile
-    }
-}
-
-tasks.withType(Copy).all { duplicatesStrategy = DuplicatesStrategy.EXCLUDE }
-
-jar {
-   duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
