@@ -847,6 +847,33 @@ macro subOverflow(a,b) {
   xer_so = xer_so || xer_ov;
 }
 
+macro addExtendedCarry(op1,op2){
+	local carryIn:$(REGISTER_SIZE) = zext(xer_ca);
+	tmp:$(REGISTER_SIZE) = op2 + carryIn;
+	xer_ca = carry(op2, carryIn) || carry(op1, tmp);
+}
+
+macro addExtendedOverflow(op1, op2) {
+	local carryIn:$(REGISTER_SIZE) = zext(xer_ca);
+	tmp:$(REGISTER_SIZE) = op1 + op2;
+	xer_ov = scarry(op1,op2) ^^ scarry(tmp, carryIn);
+	xer_so = xer_so || xer_ov;
+}
+
+macro subExtendedCarry(op1,op2){
+	local carryIn = zext(!xer_ca);
+	local CYa = op1 < op2;
+	local result = op1 - op2;
+	xer_ca = !(CYa || (result < carryIn) );
+}
+
+macro subExtendedOverflow(op1, op2) {
+	local carryIn = zext(!xer_ca);
+	local result = op1 - op2;
+	xer_ov = sborrow( op1, op2 ) ^^ sborrow( result, carryIn );
+	xer_so = xer_so || xer_ov;
+}
+
 # check b=0 or (a=0x80000000 and b=-1)
 macro divOverflow(a,b) {
 	xer_ov = (b==0) || ((b==-1) && (a==0x80000000));
@@ -858,8 +885,9 @@ macro divZero(a,b) {
 }
 
 macro mulOverflow64(result) {
-	local tmp:4 = result(4);
-	xer_ov = tmp != 0 && tmp != 0xffff;
+	local tmp:4 = result(0);
+	local sext_tmp:8 = sext(tmp);
+	xer_ov = (sext_tmp != result);
 	xer_so = xer_so || xer_ov;
 }
 
@@ -1050,8 +1078,8 @@ TOm: ""			is TO { }
 CTR_DEC: "z"	is BO_3=1  	{CTR = CTR-1; tmp:1 = (CTR == 0); export tmp; }
 CTR_DEC: "nz"	is BO_3=0  	{CTR = CTR-1; tmp:1 = (CTR != 0); export tmp; }
 
-CC_TF: "t"		is BO_1=1	{}
-CC_TF: "f"		is BO_1=0	{}
+CC_TF: "t"		is BO_1=1	{ tmp:1 = 1; export tmp; }
+CC_TF: "f"		is BO_1=0	{ tmp:1 = 0; export tmp; }
 
 # X 00---------------------------------------------------10 11-----------13 14------15 16----------------------------------------------------------------------------31 
 # X ---------------------------?---------------------------|----BI_CR=0----|--BI_CC---|---------------------------------------?----------------------------------------|

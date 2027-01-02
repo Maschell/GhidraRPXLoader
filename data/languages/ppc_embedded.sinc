@@ -116,20 +116,7 @@
 #mtmsr r0,0		0x7c 00 01 24
 :mtmsr S,0		is OP=31 & S & BITS_17_20=0 & MSR_L=0 & BITS_11_15=0 & XOP_1_10=146 & BIT_0=0
 {
-	bit58:$(REGISTER_SIZE) = (S >> 5) & 1;	#bit 58
-	bit49:$(REGISTER_SIZE) = (S >> 14)& 1;	#bit 49
-	bit59:$(REGISTER_SIZE) = (S >> 4) & 1;	#bit 59
-@ifdef BIT_64
-	tmp:8 = S & 0x00000000ffff6fcf;  #0b00000000000000000000000000000000 1111 1111 1111 1111 0110 1111 1100 1111
-	tmp = tmp & ((bit58 | bit49) << 5);
-	tmp = tmp & ((bit59 | bit49) << 4);
-	MSR = MSR & 0xffffffff00009030 | tmp;
-@else
-	tmp:4 = S & 0xffff6fcf;
-	tmp = tmp & ((bit58 | bit49) << 5);
-	tmp = tmp & ((bit59 | bit49) << 4);
-	MSR = MSR & 0x00009000 | tmp;
-@endif	
+	MSR = S;
 }
 
 #mtmsr r0,1		0x7c 01 01 24
