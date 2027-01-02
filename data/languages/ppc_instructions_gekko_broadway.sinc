@@ -17,16 +17,16 @@
 
 #addo r1,r2,r3  0x7c 22 1e 14
 :addo D,A,B		is OP=31 & D & A & B & OE=1 & XOP_1_9=266 & Rc=0
-{ 
-	D = A + B;
+{
 	addOverflow(A,B);
+	D = A + B;
 }
 
 #addo. r1,r2,r3  0x7c 22 1e 15
 :addo. D,A,B	is OP=31 & D & A & B & OE=1 & XOP_1_9=266 & Rc=1
-{ 	
+{
+	addOverflow(A,B);
 	D = A + B;	 
-	addOverflow( A, B );
 	cr0flags(D);
 }
 
@@ -66,20 +66,16 @@
 :adde D,A,B		is OP=31 & D & A & B & OE=0 & XOP_1_9=138 & Rc=0
 {	
 	zextCarry:$(REGISTER_SIZE) = zext(xer_ca);
-	xer_ca = carry(B, zextCarry);
-	tmp:$(REGISTER_SIZE)=B + zextCarry; 
-	xer_ca = xer_ca || carry(A, tmp);
-	D=A+tmp; 
+	addExtendedCarry(A,B);
+	D=A + B + zextCarry;
 }
 
 #adde. r1,r2,r3  0x7c 22 19 15
 :adde. D,A,B	is OP=31 & D & A & B & OE=0 & XOP_1_9=138 & Rc=1	
 { 	
 	zextCarry:$(REGISTER_SIZE) = zext(xer_ca);
-	xer_ca = carry(B, zextCarry);
-	tmp:$(REGISTER_SIZE)=B + zextCarry; 
-	xer_ca = xer_ca || carry(A, tmp);
-	D=A+tmp; 
+	addExtendedCarry(A,B);
+	D=A + B + zextCarry;
 	cr0flags(D);
 }
 
@@ -87,24 +83,18 @@
 :addeo D,A,B	is OP=31 & D & A & B & OE=1 & XOP_1_9=138 & Rc=0
 { 
 	zextCarry:$(REGISTER_SIZE) = zext(xer_ca);
-	xer_ca = carry(B, zextCarry);
-	addOverflow(B, zextCarry);
-	tmp:$(REGISTER_SIZE)=B + zextCarry; 
-	addOverflowAgain(A,tmp); 
-	xer_ca = xer_ca || carry(A, tmp);
-	D=A+tmp; 
+ 	addExtendedOverflow(A,B);
+	addExtendedCarry(A,B);
+	D=A + B + zextCarry;
 }
 
 #addeo. r1,r2,r3  0x7c 22 1d 15
 :addeo. D,A,B	is OP=31 & D & A & B & OE=1 & XOP_1_9=138 & Rc=1
 { 	
 	zextCarry:$(REGISTER_SIZE) = zext(xer_ca);
-	xer_ca = carry(B, zextCarry);
-	addOverflow(B, zextCarry);
-	tmp:$(REGISTER_SIZE)=B + zextCarry; 
-	addOverflowAgain(A,tmp); 
-	xer_ca = xer_ca || carry(A, tmp);
-	D=A+tmp; 
+ 	addExtendedOverflow(A,B);
+	addExtendedCarry(A,B);
+	D=A + B + zextCarry;
 	cr0flags(D);
 }
 #addi r0,0x7fff		0x38 00 7f ff
@@ -189,36 +179,40 @@
 #addme r0,r0 0x7c 00 01 D4
 :addme D,A			is OP=31 & D & A & BITS_11_15=0 & OE=0 & XOP_1_9=234 & Rc=0
 {
-	tmp:$(REGISTER_SIZE) = zext(xer_ca) - 1;
-	xer_ca = carry(A, tmp);
-	D = A + tmp;
+	local zextCarry:$(REGISTER_SIZE) = zext(xer_ca);
+	local BVal:$(REGISTER_SIZE) = ~(0);
+	addExtendedCarry(A,BVal);
+	D=A + BVal + zextCarry;
 }
 
 #addme. r0,r0 0x7c 00 01 D5
 :addme. D,A			is OP=31 & D & A & BITS_11_15=0 & OE=0 & XOP_1_9=234 & Rc=1
 {
-	tmp:$(REGISTER_SIZE) = zext(xer_ca) - 1;
-	xer_ca = carry(A, tmp);
-	D = A + tmp;
+	local zextCarry:$(REGISTER_SIZE) = zext(xer_ca);
+	local BVal:$(REGISTER_SIZE) = ~(0);
+	addExtendedCarry(A,BVal);
+	D=A + BVal + zextCarry;
 	cr0flags(D);
 }
 
 #addmeo r0,r0 0x7C 00 05 D4
 :addmeo D,A		is OP=31 & D & A & BITS_11_15=0 & OE=1 & XOP_1_9=234 & Rc=0
 {
-	tmp:$(REGISTER_SIZE) = zext(xer_ca) - 1;
-	xer_ca = carry(A, tmp);
-	addOverflow(A, tmp);
-	D = A + tmp;
+	local zextCarry:$(REGISTER_SIZE) = zext(xer_ca);
+	local BVal:$(REGISTER_SIZE) = ~(0);
+	addExtendedOverflow(A,BVal);
+	addExtendedCarry(A,BVal);
+	D=A + BVal + zextCarry;
 }
 
 #addmeo. r0,r0 0x7C 00 05 D5
 :addmeo. D,A 	is OP=31 & D & A & BITS_11_15=0 & OE=1 & XOP_1_9=234 & Rc=1
 {
-	tmp:$(REGISTER_SIZE) = zext(xer_ca) - 1;
-	xer_ca = carry(A, tmp);
-	addOverflow(A, tmp);
-	D = A + tmp;
+	local zextCarry:$(REGISTER_SIZE) = zext(xer_ca);
+	local BVal:$(REGISTER_SIZE) = ~(0);
+	addExtendedOverflow(A,BVal);
+	addExtendedCarry(A,BVal);
+	D=A + BVal + zextCarry;
 	cr0flags(D);
 }
 
@@ -434,8 +428,8 @@
 :bd^CTR_DEC^"l"^REL_ABS addressBD 		is $(NOTVLE) & OP=16 & CTR_DEC & REL_ABS & addressBD & BO_0=1 & BO_2=0 & LK=1
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!CTR_DEC) goto inst_next; 
 	LR = inst_next;
+	if (!CTR_DEC) goto inst_next;
 	call addressBD;
 }
 
@@ -443,7 +437,7 @@
 #bdnzf 4*cr2+eq,LAB_0000		0x40 0a 00 00
 :bd^CTR_DEC^CC_TF^REL_ABS CC_OP,addressBD 		is $(NOTVLE) & OP=16 & CC_TF & REL_ABS & CTR_DEC & CC_OP & addressBD & BO_0=0 & BO_2=0 & LK=0
 {
-	if (CTR_DEC && CC_OP) goto addressBD;
+	if (CTR_DEC && (CC_OP == CC_TF)) goto addressBD;
 }
 
 #bdzfl lt,FUN_0000				0x40 00 00 01
@@ -451,8 +445,8 @@
 :bd^CTR_DEC^CC_TF^"l"^REL_ABS CC_OP,addressBD 		is $(NOTVLE) & OP=16 & CC_TF & CTR_DEC & REL_ABS & CC_OP & addressBD & BO_0=0 & BO_2=0 & LK=1
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!(CTR_DEC && CC_OP)) goto inst_next; 
 	LR = inst_next;
+	if (!(CTR_DEC && (CC_OP == CC_TF))) goto inst_next;
 	call addressBD;
 }
 
@@ -512,15 +506,15 @@
 :b^CC^"ctrl"  	is $(NOTVLE) & OP=19 & CC & BO_0=0 & BO_2=1 & BI_CR= 0 & BH=0 & LK=1 & BITS_13_15=0 & XOP_1_10=528
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!CC) goto inst_next; 
 	LR = inst_next;
+	if (!CC) goto inst_next;
 	call [CTR];
 }
 :b^CC^"ctrl" BH  	is $(NOTVLE) & OP=19 & CC & BO_0=0 & BO_2=1 & BI_CR= 0 & BH & BH_BITS!=0 & LK=1 & BITS_13_15=0 & XOP_1_10=528
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!CC) goto inst_next; 
 	LR = inst_next;
+	if (!CC) goto inst_next;
 	call [CTR];
 }
 
@@ -542,8 +536,8 @@
 :b^CC^"ctrl" BI_CR 		is $(NOTVLE) & OP=19 & CC & BI_CR & BO_0=0 & BO_2=1 & BH=0 & LK=1 & BITS_13_15=0 & XOP_1_10=528
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!CC) goto inst_next; 
 	LR = inst_next;
+	if (!CC) goto inst_next;
 	call [CTR];
 }
 
@@ -551,8 +545,8 @@
 :b^CC^"ctrl" BI_CR,BH  		is $(NOTVLE) & OP=19 & CC & BI_CR & BO_0=0 & BO_2=1 & BH & LK=1 & BITS_13_15=0 & XOP_1_10=528
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!CC) goto inst_next; 
 	LR = inst_next;
+	if (!CC) goto inst_next;
 	call [CTR];
 }
 
@@ -604,17 +598,17 @@
 :b^CC^"lrl"  	is $(NOTVLE) & OP=19 & CC & BO_0=0 & BO_2=1 & BI_CR=0 & BH=0 & LK=1 & BITS_13_15=0 & XOP_1_10=16
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!CC) goto inst_next; 
 	tmp:$(REGISTER_SIZE) = LR;
 	LR = inst_next;
+	if (!CC) goto inst_next;
 	call [tmp];
 }
 :b^CC^"lrl" BH  	is $(NOTVLE) & OP=19 & CC & BO_0=0 & BO_2=1 & BI_CR=0 & BH & BH_BITS!=0 & LK=1 & BITS_13_15=0 & XOP_1_10=16
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!CC) goto inst_next; 
 	tmp:$(REGISTER_SIZE) = LR;
 	LR = inst_next;
+	if (!CC) goto inst_next;
 	call [tmp];
 }
 
@@ -638,9 +632,9 @@
 :b^CC^"lrl" BI_CR 		is $(NOTVLE) & OP=19 & CC & BI_CR & BO_0=0 & BO_2=1 & BH=0 & LK=1 & BITS_13_15=0 & XOP_1_10=16
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!CC) goto inst_next;
-	tmp:$(REGISTER_SIZE) = LR; 
+	tmp:$(REGISTER_SIZE) = LR;
 	LR = inst_next;
+	if (!CC) goto inst_next;
 	call [tmp];
 }
 
@@ -648,9 +642,9 @@
 :b^CC^"lrl" BI_CR,BH  		is $(NOTVLE) & OP=19 & CC & BI_CR & BO_0=0 & BO_2=1 & BH & LK=1 & BITS_13_15=0 & XOP_1_10=16
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!CC) goto inst_next; 
-	tmp:$(REGISTER_SIZE) = LR; 
+	tmp:$(REGISTER_SIZE) = LR;
 	LR = inst_next;
+	if (!CC) goto inst_next;
 	call [tmp];
 }
 
@@ -674,17 +668,17 @@
 :bd^CTR_DEC^"lrl" 		is $(NOTVLE) & OP=19 & CTR_DEC & BH=0 & BO_0=1 & BO_2=0 & LK=1 & BITS_13_15=0 & XOP_1_10=16
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!CTR_DEC) goto inst_next;
-	tmp:$(REGISTER_SIZE) = LR; 
+	tmp:$(REGISTER_SIZE) = LR;
 	LR = inst_next;
+	if (!CTR_DEC) goto inst_next;
 	call [tmp];
 }
 :bd^CTR_DEC^"lrl" BH 		is $(NOTVLE) & OP=19 & CTR_DEC & BH & BO_0=1 & BO_2=0 & LK=1 & BITS_13_15=0 & XOP_1_10=16
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!CTR_DEC) goto inst_next;
-	tmp:$(REGISTER_SIZE) = LR; 
+	tmp:$(REGISTER_SIZE) = LR;
 	LR = inst_next;
+	if (!CTR_DEC) goto inst_next;
 	call [tmp];
 }
 
@@ -693,7 +687,7 @@
 :bd^CTR_DEC^CC_TF^"lr" CC_OP 		is $(NOTVLE) & OP=19 & CC_TF & CTR_DEC & CC_OP & BO_0=0 & BO_2=0 & BH=0 & LK=0 & BITS_13_15=0 & XOP_1_10=16 
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!(CTR_DEC && CC_OP)) goto inst_next; 
+	if (!(CTR_DEC && (CC_OP == CC_TF))) goto inst_next;
 	goto [LR];
 }
 
@@ -702,7 +696,7 @@
 :bd^CTR_DEC^CC_TF^"lr" CC_OP,BH 		is $(NOTVLE) & OP=19 & CC_TF & CTR_DEC & CC_OP & BO_0=0 & BO_2=0 & BH & LK=0 & BITS_13_15=0 & XOP_1_10=16 
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!(CTR_DEC && CC_OP)) goto inst_next; 
+	if (!(CTR_DEC && (CC_OP == CC_TF))) goto inst_next;
 	goto [LR];
 }
 
@@ -711,9 +705,9 @@
 :bd^CTR_DEC^CC_TF^"lrl" CC_OP 		is $(NOTVLE) & OP=19 & CC_TF & CTR_DEC & CC_OP & BH=0 & BO_0=0 & BO_2=0 & LK=1 & BITS_13_15=0 & XOP_1_10=16
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!(CTR_DEC && CC_OP)) goto inst_next; 
-	tmp:$(REGISTER_SIZE) = LR; 
+	tmp:$(REGISTER_SIZE) = LR;
 	LR = inst_next;
+	if (!(CTR_DEC && (CC_OP == CC_TF))) goto inst_next;
 	call [tmp];
 }
 
@@ -722,9 +716,9 @@
 :bd^CTR_DEC^CC_TF^"lrl" CC_OP,BH 		is $(NOTVLE) & OP=19 & CC_TF & CTR_DEC & CC_OP & BH & BO_0=0 & BO_2=0 & LK=1 & BITS_13_15=0 & XOP_1_10=16
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!(CTR_DEC && CC_OP)) goto inst_next; 
-	tmp:$(REGISTER_SIZE) = LR; 
+	tmp:$(REGISTER_SIZE) = LR;
 	LR = inst_next;
+	if (!(CTR_DEC && (CC_OP == CC_TF))) goto inst_next;
 	call [tmp];
 }
 
@@ -892,7 +886,7 @@
 #crorc	4*cr1+lt,4*cr2+gt,4*cr3+eq			0x4c 89 73 42
 :crorc	CC_D_OP,CC_OP,CC_B_OP	is $(NOTVLE) & OP=19 & CC_D_OP & CC_OP & CC_B_OP & CR_D & CR_D_CC & XOP_1_10=417 & BIT_0=0
 {
-	setCrBit(CR_D,CR_D_CC,(CC_B_OP | (!CC_OP)));
+	setCrBit(CR_D,CR_D_CC,((!CC_B_OP) | CC_OP));
 }
 
 #crxor lt,lt,lt								0x4c 00 01 82
@@ -2280,6 +2274,9 @@ define pcodeop lswxOp;
 :mcrxr CRFD		is OP=31 & CRFD & BITS_11_22=0 & XOP_1_10=512 & BIT_0=0
 {
 	CRFD = (xer_so & 1) << 3 | (xer_ov & 1) << 2 | (xer_ca & 1) << 1;
+	xer_so = 0;
+	xer_ov = 0;
+	xer_ca = 0;
 }
 
 #mfcr r0 	0x7c 00 00 26
@@ -2766,7 +2763,7 @@ define pcodeop lswxOp;
 {	
 	subOverflow(A,1);
 	D = -A;
-	cr0flags( A );
+	cr0flags( D );
 }
 
 #nor r0,r0,r0		0x7C 00 00 F8
@@ -3509,16 +3506,16 @@ define pcodeop stswxOp;
 
 #subfo r1,r2,r3  0x7c 00 04 50
 :subfo D,A,B		is OP=31 & D & A & B & OE=1 & XOP_1_9=40 & Rc=0
-{ 
+{
+	subOverflow(B,A);
 	D = B - A;
-	subOverflow(A,B);
 }
 
 #subfo. r1,r2,r3  0x7c 00 04 51
 :subfo. D,A,B		is OP=31 & D & A & B & OE=1 & XOP_1_9=40 & Rc=1
 { 	
+	subOverflow(B,A);
 	D = B - A;
-	subOverflow( A, B );
 	cr0flags(D);
 }
 
@@ -3541,52 +3538,52 @@ define pcodeop stswxOp;
 :subfco D,A,B		is OP=31 & D & A & B & OE=1 & XOP_1_9=8 & Rc=0
 { 
 	xer_ca = (A <= B);
+	subOverflow(B,A);
 	D = B - A;
-	subOverflow( A, B );
 }
 
 #subfco. r0,r0,r0  0x7c 00 04 11
 :subfco. D,A,B		is OP=31 & D & A & B & OE=1 & XOP_1_9=8 & Rc=1
 { 	
 	xer_ca = (A <= B);
-	D = B - A;
 	subOverflow( B, A );
+	D = B - A;
 	cr0flags(D);
 }
 
 #subfe r0,r0,r0  0x7c 00 01 10
 :subfe D,A,B		is OP=31 & D & A & B & OE=0 & XOP_1_9=136 & Rc=0
 {	
-	tmp:$(REGISTER_SIZE) = zext(!xer_ca)+A; 
-	xer_ca= (tmp<=B); 
-	D = B - tmp; 
+	tmp:$(REGISTER_SIZE) = A + zext(!xer_ca);
+	subExtendedCarry(B,A);
+	D = B - tmp;
 }
 
 #subfe. r0,r0,r0  0x7c 00 01 11
 :subfe. D,A,B		is OP=31 & D & A & B & OE=0 & XOP_1_9=136 & Rc=1	
 { 	
-	tmp:$(REGISTER_SIZE) = zext(!xer_ca)+A; 
-	xer_ca= (tmp<=B); 
-	D = B - tmp; 
+	tmp:$(REGISTER_SIZE) = A + zext(!xer_ca);
+	subExtendedCarry(B,A);
+	D = B - tmp;
 	cr0flags(D);
 }
 
 #subfeo r0,r0,r0  0x7c 00 05 10
 :subfeo D,A,B		is OP=31 & D & A & B & OE=1 & XOP_1_9=136 & Rc=0
 { 
-	tmp:$(REGISTER_SIZE) = zext(!xer_ca)+A; 
-	xer_ca= (tmp<=B); 
-	D = B - tmp; 
-	subOverflow( B, tmp );
+	tmp:$(REGISTER_SIZE) = zext(!xer_ca)+A;
+	subExtendedOverflow(B,A);
+	subExtendedCarry(B,A);
+	D = B - tmp;
 }
 
 #subfeo. r0,r0,r0  0x7c 00 05 11
 :subfeo. D,A,B		is OP=31 & D & A & B & OE=1 & XOP_1_9=136 & Rc=1
 { 	
-	tmp:$(REGISTER_SIZE) = zext(!xer_ca)+A; 
-	xer_ca= (tmp<=B); 
-	D = B - tmp; 
-	subOverflow( B, tmp );
+	tmp:$(REGISTER_SIZE) = zext(!xer_ca)+A;
+	subExtendedOverflow(B,A);
+	subExtendedCarry(B,A);
+	D = B - tmp;
 	cr0flags(D);
 }
 
@@ -3600,36 +3597,40 @@ define pcodeop stswxOp;
 #subfme r0,r0	0x7c 00 01 d0
 :subfme D,A			is OP=31 & D & A & BITS_11_15=0 & OE=0 & XOP_1_9=232 & Rc=0
 {
-	tmp:$(REGISTER_SIZE)=zext(!xer_ca)+A;
-	xer_ca=!(-1<tmp);
-	D=-1-tmp; 
+	tmp:$(REGISTER_SIZE) = A + zext(!xer_ca);
+	Bval:$(REGISTER_SIZE) = ~(0);
+	subExtendedCarry(Bval,A);
+	D = Bval - tmp;
 }
 
 #subfme. r0,r0	0x7c 00 01 d1
 :subfme. D,A		is OP=31 & D & A & BITS_11_15=0 & OE=0 & XOP_1_9=232 & Rc=1
 {
-	tmp:$(REGISTER_SIZE)=zext(!xer_ca)+A;
-	xer_ca=!(-1<tmp);
-	D=-1-tmp;
+	tmp:$(REGISTER_SIZE) = A + zext(!xer_ca);
+	Bval:$(REGISTER_SIZE) = ~(0);
+	subExtendedCarry(Bval,A);
+	D = Bval - tmp;
 	cr0flags(D);
 }
 
 #subfmeo r0,r0	0x7c 00 05 d0
 :subfmeo D,A		is OP=31 & D & A & BITS_11_15=0 & OE=1 & XOP_1_9=232 & Rc=0
 {
-	tmp:$(REGISTER_SIZE)=zext(!xer_ca)+A;
-	subOverflow(0xffffffff,tmp);
-	xer_ca=!(-1<tmp);
-	D=-1-tmp;
+	tmp:$(REGISTER_SIZE) = A + zext(!xer_ca);
+	Bval:$(REGISTER_SIZE) = ~(0);
+	subExtendedOverflow(Bval,A);
+	subExtendedCarry(Bval,A);
+	D = Bval - tmp;
 }
 
 #subfmeo. r0,r0	0x7c 00 05 d1
 :subfmeo. D,A		is OP=31 & D & A & BITS_11_15=0 & OE=1 & XOP_1_9=232 & Rc=1
 {
-	tmp:$(REGISTER_SIZE)=zext(!xer_ca)+A;
-	subOverflow(0xffffffff,tmp);
-	xer_ca=!(-1<tmp);
-	D=-1-tmp;
+	tmp:$(REGISTER_SIZE) = A + zext(!xer_ca);
+	Bval:$(REGISTER_SIZE) = ~(0);
+	subExtendedOverflow(Bval,A);
+	subExtendedCarry(Bval,A);
+	D = Bval - tmp;
 	cr0flags(D);
 }
 
@@ -3637,7 +3638,8 @@ define pcodeop stswxOp;
 :subfze D,A			is OP=31 & D & A & BITS_11_15=0 & OE=0 & XOP_1_9=200 & Rc=0
 {
 	tmp:$(REGISTER_SIZE) = zext(!xer_ca)+A;
-	xer_ca=!(0 s< tmp);
+	Bval:$(REGISTER_SIZE) = 0;
+	subExtendedCarry(Bval,A);
 	D=-tmp;
 }
 
@@ -3645,7 +3647,8 @@ define pcodeop stswxOp;
 :subfze. D,A		is OP=31 & D & A & BITS_11_15=0 & OE=0 & XOP_1_9=200 & Rc=1
 {
 	tmp:$(REGISTER_SIZE) = zext(!xer_ca)+A;
-	xer_ca= !(0 s< tmp);
+	Bval:$(REGISTER_SIZE) = 0;
+	subExtendedCarry(Bval,A);
 	D=-tmp;
 	cr0flags(D);
 }
@@ -3654,8 +3657,9 @@ define pcodeop stswxOp;
 :subfzeo D,A		is OP=31 & D & A & BITS_11_15=0 & OE=1 & XOP_1_9=200 & Rc=0
 {
 	tmp:$(REGISTER_SIZE) = zext(!xer_ca)+A;
-	subOverflow(0,tmp);
-	xer_ca= !(0 s< tmp);
+	Bval:$(REGISTER_SIZE) = 0;
+	subExtendedOverflow(Bval,A);
+	subExtendedCarry(Bval,A);
 	D=-tmp;
 }
 
@@ -3663,8 +3667,9 @@ define pcodeop stswxOp;
 :subfzeo. D,A		is OP=31 & D & A & BITS_11_15=0 & OE=1 & XOP_1_9=200 & Rc=1
 {
 	tmp:$(REGISTER_SIZE) = zext(!xer_ca)+A;
-	subOverflow(0,tmp);
-	xer_ca= !(0 s< tmp);
+	Bval:$(REGISTER_SIZE) = 0;
+	subExtendedOverflow(Bval,A);
+	subExtendedCarry(Bval,A);
 	D=-tmp;
 	cr0flags(D);
 }
