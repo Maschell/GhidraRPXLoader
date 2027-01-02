@@ -10,6 +10,7 @@ import ghidra.program.model.address.*;
 import ghidra.program.model.listing.*;
 import ghidra.program.model.mem.Memory;
 import ghidra.program.model.mem.MemoryAccessException;
+import ghidra.program.model.mem.MemoryBlock;
 import ghidra.program.model.symbol.SourceType;
 import ghidra.program.model.data.*;
 import ghidra.program.model.lang.Register;
@@ -158,8 +159,9 @@ public class Cafe_ElfExtension extends ElfExtension {
 
 	private void processRplExports(ElfLoadHelper elfLoadHelper, ElfSectionHeader sectionHeader) {
 		String sectionName = sectionHeader.getNameAsString();
-		if (sectionName.contentEquals(".dexports")) {
-			// Create symbols for data exports
+		boolean isFunctionExports = sectionName.contentEquals(".fexports");
+		if (isFunctionExports || sectionName.contentEquals(".dexports")) {
+			// Create symbols for all exports, .symtab does not always contain all of them
 			BinaryReader reader = elfLoadHelper.getElfHeader().getReader();
 			reader.setPointerIndex(sectionHeader.getOffset());
 
@@ -171,7 +173,14 @@ public class Cafe_ElfExtension extends ElfExtension {
 					int nameOffset = reader.readNextInt();
 					/* boolean isTlsExport = (nameOffset & 0x80000000) != 0; */
 					String name = reader.readAsciiString(sectionHeader.getOffset() + (nameOffset & 0x7FFFFFFF));
-					elfLoadHelper.createSymbol(elfLoadHelper.getDefaultAddress(value), name, true, false, null);
+					Address address = elfLoadHelper.getDefaultAddress(value);
+					// Some .fexports entries point to data (e.g. in snd_core.rpl)
+					MemoryBlock block = elfLoadHelper.getProgram().getMemory().getBlock(address);
+					if (isFunctionExports && block != null && block.isExecute()) {
+						elfLoadHelper.createOneByteFunction(name, address, true);
+					} else {
+						elfLoadHelper.createSymbol(address, name, true, false, null);
+					}
 				}
 			} catch (IOException e) {
 				e.printStackTrace();
