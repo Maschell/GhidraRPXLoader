@@ -394,8 +394,8 @@
 								    REL_ABS & LK=1
 								    [ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!CC) goto inst_next;
 	LR = inst_next;
+	if (!CC) goto inst_next;
 	call addressBD;
 }
 
@@ -412,8 +412,8 @@
 										REL_ABS & LK=1
 										[ linkreg=0; globalset(inst_start,linkreg); ]
 {
-	if (!CC) goto inst_next;
 	LR = inst_next;
+	if (!CC) goto inst_next;
 	call addressBD;
 }
 
@@ -985,11 +985,9 @@
 {
 @ifdef BIT_64
 	D = sext(A:4 s/ B:4);
-	divOverflow(A:4,B:4);
 	cr0flags(D:4);
 @else
 	D = A s/ B;
-	divOverflow(A,B);
 	cr0flags(D);
 @endif
 }
@@ -998,11 +996,11 @@
 :divwo D,A,B		is OP=31 & D & A & B & OE=1 & XOP_1_9=491 & Rc=0
 {
 @ifdef BIT_64
-	D = sext(A:4 s/ B:4);
 	divOverflow(A:4,B:4);
+	D = sext(A:4 s/ B:4);
 @else
-	D = A s/ B;
 	divOverflow(A,B);
+	D = A s/ B;
 @endif
 }
 
@@ -1010,12 +1008,12 @@
 :divwo. D,A,B		is OP=31 & D & A & B & OE=1 & XOP_1_9=491 & Rc=1
 {
 @ifdef BIT_64
-	D = sext(A:4 s/ B:4);
 	divOverflow(A:4,B:4);
+	D = sext(A:4 s/ B:4);
 	cr0flags(D:4);
 @else
-	D = A s/ B;
 	divOverflow(A,B);
+	D = A s/ B;
 	cr0flags(D);
 @endif
 }
@@ -1047,11 +1045,11 @@
 :divwuo D,A,B		is OP=31 & D & A & B & OE=1 & XOP_1_9=459 & Rc=0
 {
 @ifdef BIT_64
-	D = zext(A:4) / zext(B:4);
 	divZero(A:4,B:4);
+	D = zext(A:4) / zext(B:4);
 @else
-	D = A / B;
 	divZero(A,B);
+	D = A / B;
 @endif
 }
 
@@ -1059,12 +1057,12 @@
 :divwuo. D,A,B		is OP=31 & D & A & B & OE=1 & XOP_1_9=459 & Rc=1
 {
 @ifdef BIT_64
-	D = zext(A:4) / zext(B:4);
 	divZero(A:4,B:4);
+	D = zext(A:4) / zext(B:4);
 	cr0flags(D:4);
 @else
-	D = A / B;
 	divZero(A,B);
+	D = A / B;
 	cr0flags(D);
 @endif
 }
@@ -2183,8 +2181,7 @@ define pcodeop lswxOp;
 :lwarx D,RA_OR_ZERO,B	is OP=31 & D & RA_OR_ZERO & B & XOP_1_10=20 & BIT_0=0
 {
 	ea:$(REGISTER_SIZE) = RA_OR_ZERO+B;
-	#RESERVE = 1;
-	#RESERVE_ADDRSS:$(REGISTER_SIZE) = ea;
+	RESERVE = 1;
 @ifdef BIT_64
 	D = zext(*:4(ea));
 @else
@@ -3452,8 +3449,12 @@ define pcodeop stswxOp;
 :stwcx. S,RA_OR_ZERO,B 	is OP=31 & S & RA_OR_ZERO & B & XOP_1_10=150 & BIT_0=1
 {
 	EA:$(REGISTER_SIZE) = RA_OR_ZERO + B;
-	if (RESERVE == 0) goto inst_next;
-	*[ram]:4 EA = storeWordConditionalIndexed(S,RA_OR_ZERO,B);
+	# CR0 = 0b00 || store_performed || XER[SO], the reservation is always cleared
+	local stored:1 = (RESERVE != 0);
+	RESERVE = 0;
+	cr0 = (stored << 1) | (xer_so & 1);
+	if (stored == 0) goto inst_next;
+	*[ram]:4 EA = S;
 }
 
 #stwu r0,r0			0x94 00 00 00
