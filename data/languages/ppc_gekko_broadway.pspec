@@ -20,6 +20,8 @@
     set of SPR registers found in most variants.
   -->
   <register_data>
+    <!-- can be cleared at any time, e.g. by another core -->
+    <register name="RESERVE" volatile="true"/>
     <register name="spr000" group="SPR_UNNAMED"/>
     <register name="XER" group="SPR"/>
     <register name="spr002" group="SPR_UNNAMED"/>
