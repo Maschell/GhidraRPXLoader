@@ -3450,7 +3450,7 @@ define pcodeop stswxOp;
 {
 	EA:$(REGISTER_SIZE) = RA_OR_ZERO + B;
 	# CR0 = 0b00 || store_performed || XER[SO], the reservation is always cleared
-	local stored:1 = RESERVE;
+	local stored:1 = (RESERVE != 0);
 	RESERVE = 0;
 	cr0 = (stored << 1) | (xer_so & 1);
 	if (stored == 0) goto inst_next;
